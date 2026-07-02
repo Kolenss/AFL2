@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AFL 2026 — Rory Laird Stats | Adelaide Crows</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f5f6fa;
+  --surface: #ffffff;
+  --surface2: #f0f1f5;
+  --text: #1a1a2e;
+  --text-dim: #6b7280;
+  --border: #e2e5ed;
+  --accent: #002b5c;
+  --accent2: #ffffff;
+  --row-alt: rgba(0,0,0,0.02);
+  --row-hover: rgba(0,0,0,0.04);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.header {
+  background: var(--surface);
+  border-bottom: 3px solid var(--accent);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.header h1 span {
+  color: var(--accent);
+}
+
+.btn {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn:hover { background: var(--border); }
+
+.player-name-bar {
+  padding: 20px 24px 16px;
+  font-size: 15px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.player-name-bar strong { color: var(--text); font-size: 18px; }
+
+.btn-download {
+  background: var(--accent);
+  color: var(--accent2);
+  border: none;
+  font-weight: 600;
+}
+.btn-download:hover { filter: brightness(1.15); background: var(--accent); }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  padding: 0 24px 20px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  border-top: 3px solid var(--accent);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.card-value {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.card-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.table-wrap {
+  padding: 0 24px 40px;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 800px;
+}
+
+thead th {
+  background: var(--accent);
+  color: var(--accent2);
+  padding: 10px 8px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 12px;
+  position: sticky;
+  top: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+thead th:first-child { text-align: left; border-radius: 6px 0 0 0; }
+thead th:last-child { border-radius: 0 6px 0 0; }
+thead th:hover { filter: brightness(1.15); }
+thead th.sort-asc::after { content: " \25B2"; font-size: 10px; }
+thead th.sort-desc::after { content: " \25BC"; font-size: 10px; }
+
+tbody tr { border-bottom: 1px solid var(--border); }
+tbody tr:nth-child(even) { background: var(--row-alt); }
+tbody tr:hover { background: var(--row-hover); }
+
+td {
+  padding: 9px 8px;
+  text-align: center;
+  white-space: nowrap;
+}
+td:first-child { text-align: left; font-weight: 600; }
+
+.result-win { color: #2e7d32; }
+.result-loss { color: #c62828; }
+.result-draw { color: #e65100; }
+
+.dl-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.dl-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.source {
+  text-align: center;
+  padding: 0 24px 24px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.source a { color: var(--accent); }
+
+@media (max-width: 900px) {
+  .cards { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 640px) {
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .header { flex-direction: column; align-items: flex-start; }
+  .player-name-bar { flex-direction: column; align-items: flex-start; }
+  .btn-download { width: 100%; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>AFL <span>2026</span> Stats</h1>
+  </div>
+</div>
+
+<div class="player-name-bar">
+  <span><strong>Laird, Rory</strong> — Adelaide Crows</span>
+  <button class="btn btn-download" onclick="downloadAllGames()">Download All Games JSON</button>
+</div>
+
+<div class="cards">
+  <div class="card"><div class="card-value" id="cGames">—</div><div class="card-label">Games</div></div>
+  <div class="card"><div class="card-value" id="cDisp">—</div><div class="card-label">Avg Disposals</div></div>
+  <div class="card"><div class="card-value" id="cGoals">—</div><div class="card-label">Total Goals</div></div>
+  <div class="card"><div class="card-value" id="cMarks">—</div><div class="card-label">Avg Marks</div></div>
+  <div class="card"><div class="card-value" id="cTackles">—</div><div class="card-label">Avg Tackles</div></div>
+</div>
+
+<div class="table-wrap">
+  <table id="statsTable">
+    <thead>
+      <tr>
+        <th data-key="round">Round</th>
+        <th data-key="date">Date</th>
+        <th data-key="opp">Opp</th>
+        <th data-key="result">Result</th>
+        <th data-key="k">K</th>
+        <th data-key="hb">HB</th>
+        <th data-key="d">D</th>
+        <th data-key="m">M</th>
+        <th data-key="g">G</th>
+        <th data-key="b">B</th>
+        <th data-key="t">T</th>
+        <th data-key="ho">HO</th>
+        <th data-key="ga">GA</th>
+        <th data-key="i50">I50</th>
+        <th data-key="cl">CL</th>
+        <th data-key="cg">CG</th>
+        <th data-key="r50">R50</th>
+        <th data-key="ff">FF</th>
+        <th data-key="fa">FA</th>
+        <th data-key="af">AF</th>
+        <th data-key="sc">SC</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="statsBody"></tbody>
+  </table>
+</div>
+
+<div class="source">
+  Data sourced from <a href="https://www.footywire.com" target="_blank">FootyWire</a>
+</div>
+
+<script>
+var GAMES = [
+  {
+    "round": "Round 1",
+    "date": "Mar 14",
+    "opp": "Magpies",
+    "result": "Win 93-79",
+    "k": 19,
+    "hb": 6,
+    "d": 25,
+    "m": 11,
+    "g": 0,
+    "b": 0,
+    "t": 0,
+    "ho": 0,
+    "ga": 0,
+    "i50": 0,
+    "cl": 1,
+    "cg": 3,
+    "r50": 4,
+    "ff": 1,
+    "fa": 0,
+    "af": 103,
+    "sc": 86
+  },
+  {
+    "round": "Round 2",
+    "date": "Mar 20",
+    "opp": "Bulldogs",
+    "result": "Loss 88-94",
+    "k": 9,
+    "hb": 9,
+    "d": 18,
+    "m": 9,
+    "g": 0,
+    "b": 0,
+    "t": 1,
+    "ho": 0,
+    "ga": 0,
+    "i50": 0,
+    "cl": 1,
+    "cg": 0,
+    "r50": 1,
+    "ff": 1,
+    "fa": 0,
+    "af": 77,
+    "sc": 67
+  },
+  {
+    "round": "Round 5",
+    "date": "Apr 9",
+    "opp": "Blues",
+    "result": "Win 114-86",
+    "k": 10,
+    "hb": 14,
+    "d": 24,
+    "m": 4,
+    "g": 0,
+    "b": 0,
+    "t": 0,
+    "ho": 0,
+    "ga": 1,
+    "i50": 1,
+    "cl": 0,
+    "cg": 4,
+    "r50": 4,
+    "ff": 0,
+    "fa": 0,
+    "af": 70,
+    "sc": 67
+  },
+  {
+    "round": "Round 6",
+    "date": "Apr 18",
+    "opp": "Saints",
+    "result": "Win 103-102",
+    "k": 17,
+    "hb": 9,
+    "d": 26,
+    "m": 5,
+    "g": 0,
+    "b": 0,
+    "t": 2,
+    "ho": 0,
+    "ga": 0,
+    "i50": 3,
+    "cl": 2,
+    "cg": 2,
+    "r50": 4,
+    "ff": 0,
+    "fa": 0,
+    "af": 92,
+    "sc": 100
+  },
+  {
+    "round": "Round 7",
+    "date": "Apr 26",
+    "opp": "Lions",
+    "result": "Loss 75-127",
+    "k": 16,
+    "hb": 13,
+    "d": 29,
+    "m": 7,
+    "g": 0,
+    "b": 0,
+    "t": 2,
+    "ho": 0,
+    "ga": 1,
+    "i50": 1,
+    "cl": 0,
+    "cg": 4,
+    "r50": 3,
+    "ff": 0,
+    "fa": 1,
+    "af": 100,
+    "sc": 88
+  },
+  {
+    "round": "Round 8",
+    "date": "May 1",
+    "opp": "Power",
+    "result": "Win 76-75",
+    "k": 7,
+    "hb": 9,
+    "d": 16,
+    "m": 0,
+    "g": 0,
+    "b": 0,
+    "t": 4,
+    "ho": 0,
+    "ga": 0,
+    "i50": 3,
+    "cl": 0,
+    "cg": 1,
+    "r50": 1,
+    "ff": 1,
+    "fa": 1,
+    "af": 53,
+    "sc": 60
+  },
+  {
+    "round": "Round 9",
+    "date": "May 10",
+    "opp": "Tigers",
+    "result": "Win 98-61",
+    "k": 16,
+    "hb": 11,
+    "d": 27,
+    "m": 12,
+    "g": 0,
+    "b": 0,
+    "t": 1,
+    "ho": 0,
+    "ga": 0,
+    "i50": 1,
+    "cl": 1,
+    "cg": 2,
+    "r50": 6,
+    "ff": 0,
+    "fa": 0,
+    "af": 110,
+    "sc": 105
+  },
+  {
+    "round": "Round 10",
+    "date": "May 16",
+    "opp": "Kangaroos",
+    "result": "Win 133-65",
+    "k": 14,
+    "hb": 11,
+    "d": 25,
+    "m": 7,
+    "g": 0,
+    "b": 0,
+    "t": 3,
+    "ho": 0,
+    "ga": 0,
+    "i50": 1,
+    "cl": 1,
+    "cg": 3,
+    "r50": 3,
+    "ff": 0,
+    "fa": 1,
+    "af": 94,
+    "sc": 101
+  },
+  {
+    "round": "Round 11",
+    "date": "May 21",
+    "opp": "Hawks",
+    "result": "Loss 66-75",
+    "k": 18,
+    "hb": 10,
+    "d": 28,
+    "m": 5,
+    "g": 0,
+    "b": 0,
+    "t": 4,
+    "ho": 0,
+    "ga": 0,
+    "i50": 0,
+    "cl": 0,
+    "cg": 4,
+    "r50": 5,
+    "ff": 0,
+    "fa": 1,
+    "af": 102,
+    "sc": 87
+  },
+  {
+    "round": "Round 13",
+    "date": "Jun 4",
+    "opp": "Cats",
+    "result": "Win 75-74",
+    "k": 13,
+    "hb": 10,
+    "d": 23,
+    "m": 1,
+    "g": 0,
+    "b": 0,
+    "t": 6,
+    "ho": 0,
+    "ga": 0,
+    "i50": 3,
+    "cl": 1,
+    "cg": 3,
+    "r50": 3,
+    "ff": 2,
+    "fa": 1,
+    "af": 85,
+    "sc": 74
+  },
+  {
+    "round": "Round 14",
+    "date": "Jun 11",
+    "opp": "Bulldogs",
+    "result": "Win 121-64",
+    "k": 18,
+    "hb": 17,
+    "d": 35,
+    "m": 12,
+    "g": 0,
+    "b": 0,
+    "t": 2,
+    "ho": 0,
+    "ga": 1,
+    "i50": 3,
+    "cl": 3,
+    "cg": 2,
+    "r50": 5,
+    "ff": 1,
+    "fa": 0,
+    "af": 133,
+    "sc": 126
+  },
+  {
+    "round": "Round 15",
+    "date": "Jun 20",
+    "opp": "Demons",
+    "result": "Win 79-62",
+    "k": 12,
+    "hb": 14,
+    "d": 26,
+    "m": 10,
+    "g": 0,
+    "b": 0,
+    "t": 2,
+    "ho": 0,
+    "ga": 1,
+    "i50": 2,
+    "cl": 3,
+    "cg": 1,
+    "r50": 6,
+    "ff": 1,
+    "fa": 0,
+    "af": 103,
+    "sc": 98
+  },
+  {
+    "round": "Round 16",
+    "date": "Jun 27",
+    "opp": "Power",
+    "result": "Loss 71-97",
+    "k": 14,
+    "hb": 5,
+    "d": 19,
+    "m": 7,
+    "g": 0,
+    "b": 0,
+    "t": 3,
+    "ho": 0,
+    "ga": 1,
+    "i50": 2,
+    "cl": 2,
+    "cg": 5,
+    "r50": 3,
+    "ff": 1,
+    "fa": 3,
+    "af": 77,
+    "sc": 89
+  }
+];
+
+var currentSort = { key: null, asc: true };
+
+function escHtml(s) {
+  var d = document.createElement("div");
+  d.appendChild(document.createTextNode(s));
+  return d.innerHTML;
+}
+
+function updateCards(games) {
+  var n = games.length;
+  document.getElementById("cGames").textContent = n;
+  if (n === 0) return;
+  var totD = 0, totG = 0, totM = 0, totT = 0;
+  for (var i = 0; i < n; i++) {
+    totD += games[i].d || 0;
+    totG += games[i].g || 0;
+    totM += games[i].m || 0;
+    totT += games[i].t || 0;
+  }
+  document.getElementById("cDisp").textContent = (totD / n).toFixed(1);
+  document.getElementById("cGoals").textContent = totG;
+  document.getElementById("cMarks").textContent = (totM / n).toFixed(1);
+  document.getElementById("cTackles").textContent = (totT / n).toFixed(1);
+}
+
+function renderTable(games) {
+  var cols = ["round","date","opp","result","k","hb","d","m","g","b","t","ho","ga","i50","cl","cg","r50","ff","fa","af","sc"];
+  var html = "";
+  for (var i = 0; i < games.length; i++) {
+    var g = games[i];
+    html += "<tr>";
+    for (var c = 0; c < cols.length; c++) {
+      var val = g[cols[c]];
+      if (val === undefined || val === null) val = "";
+      var cls = "";
+      if (cols[c] === "result") {
+        var r = String(val).toLowerCase();
+        if (r.indexOf("win") === 0) cls = ' class="result-win"';
+        else if (r.indexOf("loss") === 0 || r.indexOf("lost") === 0) cls = ' class="result-loss"';
+        else if (r.indexOf("draw") === 0) cls = ' class="result-draw"';
+      }
+      html += "<td" + cls + ">" + escHtml(String(val)) + "</td>";
+    }
+    html += '<td><button class="dl-btn" onclick="downloadSingleGame(' + i + ')">JSON</button></td>';
+    html += "</tr>";
+  }
+  document.getElementById("statsBody").innerHTML = html;
+}
+
+document.querySelector("thead").addEventListener("click", function(e) {
+  var th = e.target.closest("th");
+  if (!th || !th.dataset.key) return;
+  var key = th.dataset.key;
+  var asc = (currentSort.key === key) ? !currentSort.asc : true;
+  currentSort = { key: key, asc: asc };
+
+  var numKeys = ["k","hb","d","m","g","b","t","ho","ga","i50","cl","cg","r50","ff","fa","af","sc"];
+  var isNum = numKeys.indexOf(key) !== -1;
+
+  GAMES.sort(function(a, b) {
+    var va = a[key], vb = b[key];
+    if (isNum) {
+      va = parseFloat(va) || 0;
+      vb = parseFloat(vb) || 0;
+      return asc ? va - vb : vb - va;
+    }
+    va = String(va || "");
+    vb = String(vb || "");
+    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
+  });
+
+  var ths = document.querySelectorAll("thead th");
+  for (var i = 0; i < ths.length; i++) {
+    ths[i].classList.remove("sort-asc", "sort-desc");
+  }
+  th.classList.add(asc ? "sort-asc" : "sort-desc");
+
+  renderTable(GAMES);
+});
+
+function formatGameForExport(g) {
+  var roundNum = g.round;
+  var m = String(roundNum).match(/\d+/);
+  if (m) roundNum = parseInt(m[0]);
+
+  var result = String(g.result || "");
+  if (result.toLowerCase().indexOf("win") === 0) result = "W" + result.substring(3);
+  else if (result.toLowerCase().indexOf("loss") === 0) result = "L" + result.substring(4);
+  else if (result.toLowerCase().indexOf("draw") === 0) result = "D" + result.substring(4);
+
+  var dateStr = g.date || "";
+  var months = {jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+  var dp = dateStr.trim().split(/\s+/);
+  if (dp.length === 2) {
+    var mon = months[dp[0].toLowerCase().substring(0,3)] || "01";
+    var day = dp[1].length === 1 ? "0" + dp[1] : dp[1];
+    dateStr = "2026-" + mon + "-" + day;
+  }
+
+  return {
+    round: roundNum,
+    date: dateStr,
+    opp: g.opp || "",
+    result: result,
+    disp: g.d || 0,
+    k: g.k || 0,
+    hb: g.hb || 0,
+    m: g.m || 0,
+    g: g.g || 0,
+    b: g.b || 0,
+    ho: g.ho || 0,
+    t: g.t || 0
+  };
+}
+
+function downloadJSON(obj, filename) {
+  var str = JSON.stringify(obj, null, 2);
+  var blob = new Blob([str], { type: "application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function downloadSingleGame(idx) {
+  var g = GAMES[idx];
+  if (!g) return;
+  var exported = formatGameForExport(g);
+  var roundLabel = String(g.round).replace(/\s+/g, "_");
+  downloadJSON(exported, "rory_laird_" + roundLabel + ".json");
+}
+
+function downloadAllGames() {
+  if (!GAMES || GAMES.length === 0) return;
+  var exported = GAMES.map(formatGameForExport);
+  downloadJSON(exported, "rory_laird_2026_all_games.json");
+}
+
+updateCards(GAMES);
+renderTable(GAMES);
+</script>
+
+</body>
+</html>
