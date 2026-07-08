@@ -12,6 +12,34 @@ TEAM_NAME = "Adelaide Crows"
 YEAR = 2026
 DELAY = 0.6
 
+# FootyWire lists opponents by nickname — normalise to full club names
+NICKNAME_TO_TEAM = {
+    "crows": "Adelaide",
+    "lions": "Brisbane",
+    "blues": "Carlton",
+    "magpies": "Collingwood",
+    "bombers": "Essendon",
+    "dockers": "Fremantle",
+    "cats": "Geelong",
+    "suns": "Gold Coast",
+    "giants": "Greater Western Sydney",
+    "hawks": "Hawthorn",
+    "demons": "Melbourne",
+    "kangaroos": "North Melbourne",
+    "power": "Port Adelaide",
+    "tigers": "Richmond",
+    "saints": "St Kilda",
+    "swans": "Sydney",
+    "eagles": "West Coast",
+    "bulldogs": "Western Bulldogs",
+}
+
+
+def normalise_opponent(name):
+    """Convert a team nickname (e.g. 'Magpies') to its full club name (e.g. 'Collingwood')."""
+    return NICKNAME_TO_TEAM.get(name.strip().lower(), name.strip())
+
+
 session = requests.Session()
 
 
@@ -74,7 +102,7 @@ def get_game_log():
         game = {
             "round": round_text,
             "date": raw[1] if len(raw) > 1 else "",
-            "opp": raw[2] if len(raw) > 2 else "",
+            "opp": normalise_opponent(raw[2]) if len(raw) > 2 else "",
             "result": raw[3].strip() if len(raw) > 3 else "",
         }
 
